@@ -1,0 +1,31 @@
+# Secrets
+.env
+
+# Generated output (don't commit agent output)
+tests/full_loop/
+tests/*.html
+tests/*.png
+tests/*.json
+
+# References (large binary files — store in LFS or out of band)
+references/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+*.egg-info/
+
+# Node (for future Stitch SDK / skill tools)
+node_modules/
+.npmrc
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.cursor/
+*.swp
