@@ -69,7 +69,7 @@ cp .env.example .env
 bash run_tests.sh
 ```
 
-That's it. The full loop runs locally in ~2 minutes. Cost: ~$0.50–1.00 in API credits for the full suite.
+That's it. The full loop runs locally in ~2 minutes. Cost: ~$0.25–0.50 in API credits for the full suite.
 
 > **VPS setup** (for 24/7 autonomous operation) is a separate concern — see [`docs/vps-setup.md`](docs/vps-setup.md). Contributors don't need it.
 
@@ -187,11 +187,11 @@ Brief + DESIGN.md
          └──────────────► [back to Render]
 ```
 
-**Model allocation:** Sonnet for generation and critique (cost optimization). Switch to Opus for critique-only when quality ceiling is being hit — the architectural switch point is `critique_screenshot()` in `tests/test_d_full_loop.py`.
+**Model allocation:** Haiku for generation and refinement (cheap, adequate for code output). Sonnet for critique only (needs stronger visual judgment). Switch Sonnet → Opus for critique if quality ceiling is being hit — the switch point is `critique_screenshot()` in `tests/test_d_full_loop.py`.
 
 **Quality threshold:** 8.0/10 overall. Configurable: 7.0 for internal tooling, 8.0 standard, 8.5 for client-facing premium work.
 
-**Cost:** ~$0.70–1.00 per component through the full critique loop (4 iterations average).
+**Cost:** ~$0.35–0.55 per component through the full critique loop (4 iterations average). Haiku for generate/refine cuts the previous all-Sonnet estimate (~$0.70–1.00) roughly in half.
 
 ---
 

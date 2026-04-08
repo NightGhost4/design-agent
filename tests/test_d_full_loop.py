@@ -74,7 +74,7 @@ async def render_and_screenshot(component_code: str, name: str) -> bytes:
 async def generate_component(client: anthropic.AsyncAnthropic, brief: str) -> str:
     """Generate initial component code."""
     response = await client.messages.create(
-        model="claude-sonnet-4-6-20250514",
+        model="claude-haiku-4-5-20251001",
         max_tokens=4096,
         messages=[{
             "role": "user",
@@ -113,7 +113,7 @@ async def critique_screenshot(
     img_b64 = base64.b64encode(screenshot).decode()
 
     response = await client.messages.create(
-        model="claude-sonnet-4-6-20250514",  # Using Sonnet for testing (cheaper)
+        model="claude-sonnet-4-6",  # Using Sonnet for testing (cheaper)
         max_tokens=1500,
         messages=[{
             "role": "user",
@@ -183,7 +183,7 @@ async def refine_component(
     )
 
     response = await client.messages.create(
-        model="claude-sonnet-4-6-20250514",
+        model="claude-haiku-4-5-20251001",
         max_tokens=4096,
         messages=[{
             "role": "user",
