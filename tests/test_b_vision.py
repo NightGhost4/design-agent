@@ -2,24 +2,32 @@
 Test B: Can Claude see a screenshot and critique it?
 Run Test A first — this uses test_a_desktop.png as input.
 """
-import anthropic
+import asyncio
 import base64
 from pathlib import Path
 
-screenshot_path = Path("tests/test_a_desktop.png")
-if not screenshot_path.exists():
-    print("ERROR: Run test_a_screenshot.py first to generate the screenshot.")
-    exit(1)
+import anthropic
+from dotenv import load_dotenv
 
-img_b64 = base64.b64encode(screenshot_path.read_bytes()).decode()
+load_dotenv()
 
-client = anthropic.Anthropic()
+from agent.config import AgentConfig
 
-response = client.messages.create(
-    model="claude-sonnet-4-6",
-    max_tokens=1000,
-    messages=[
-        {
+
+async def main():
+    screenshot_path = Path("tests/test_a_desktop.png")
+    if not screenshot_path.exists():
+        print("ERROR: Run test_a_screenshot.py first to generate the screenshot.")
+        return
+
+    config = AgentConfig()
+    img_b64 = base64.b64encode(screenshot_path.read_bytes()).decode()
+    client = anthropic.AsyncAnthropic()
+
+    response = await client.messages.create(
+        model=config.model_critique,
+        max_tokens=1000,
+        messages=[{
             "role": "user",
             "content": [
                 {
@@ -43,13 +51,15 @@ Give a one-sentence note for each axis. Then an overall score.
 Be honest — this is a test page, not a real design.""",
                 },
             ],
-        }
-    ],
-)
+        }],
+    )
 
-print("Claude's visual critique:")
-print("=" * 60)
-print(response.content[0].text)
-print("=" * 60)
-print(f"\nTokens used — input: {response.usage.input_tokens}, output: {response.usage.output_tokens}")
-print("\nTEST B PASSED — Claude can see and evaluate screenshots.")
+    print("Claude's visual critique:")
+    print("=" * 60)
+    print(response.content[0].text)
+    print("=" * 60)
+    print(f"\nTokens — input: {response.usage.input_tokens}, output: {response.usage.output_tokens}")
+    print("\nTEST B PASSED — Claude can see and evaluate screenshots.")
+
+
+asyncio.run(main())

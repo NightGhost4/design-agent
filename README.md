@@ -21,7 +21,7 @@ Three root causes:
 Brief
   → Generate component (Claude Sonnet)
   → Render to browser (Playwright + Chromium)
-  → Screenshot at 1440×900 and 390×844
+  → Screenshot at 1440×900 (desktop)
   → Critique screenshot visually (Claude, 5 axes, 1–10)
   → Apply fixes with exact CSS/Tailwind values
   → Re-render → Re-critique → Repeat
@@ -53,13 +53,13 @@ All 4 tests passing end-to-end on Hetzner VPS (Helsinki, Ubuntu 24.04) as of Apr
 **Prerequisites:** Python 3.11+, an Anthropic API key.
 
 ```bash
-git clone https://github.com/Agent-Integrator-team/design-agent.git
-cd design-agent
+git clone https://github.com/your-username/design-agent-test.git
+cd design-agent-test
 
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 
-pip install anthropic playwright python-dotenv
+pip install -r requirements.txt
 
 playwright install chromium
 
@@ -78,40 +78,35 @@ That's it. The full loop runs locally in ~2 minutes. Cost: ~$0.25–0.50 in API 
 ## Repo Structure
 
 ```
-design-agent/
+design-agent-test/
 ├── README.md
+├── requirements.txt                     # anthropic, playwright, python-dotenv
 ├── .env.example                         # Required keys, no secrets
-├── run_tests.sh                         # Run all 4 tests in sequence
+├── run.py                               # CLI entry point — runs a full design loop
+├── run_tests.sh                         # Run all 4 stage tests in sequence
 │
-├── tests/                               # Proof-of-concept test framework (all passing)
-│   ├── test_a_screenshot.py             # Playwright pipeline validation
-│   ├── test_b_vision.py                 # Claude vision API validation
-│   ├── test_c_generate.py               # Code generation → render validation
-│   └── test_d_full_loop.py              # Full loop proof-of-concept
+├── agent/                               # Core package
+│   ├── __init__.py                      # Public API: run_loop, AgentConfig, CritiqueResult
+│   ├── config.py                        # AgentConfig dataclass + configure_logging
+│   ├── generator.py                     # generate_component()
+│   ├── renderer.py                      # render_and_screenshot()
+│   ├── critic.py                        # critique_screenshot() + CritiqueResult dataclass
+│   ├── refiner.py                       # refine_component()
+│   ├── loop.py                          # run_loop() + LoopResult dataclass
+│   └── utils.py                         # extract_json_from_text, strip_code_fences, with_retry
 │
-├── agent/                               # Production agent (in progress)
+├── tests/                               # Integration tests — validate each pipeline stage
+│   ├── test_a_screenshot.py             # Playwright + Chromium renders and screenshots HTML
+│   ├── test_b_vision.py                 # Claude vision API receives and critiques a screenshot
+│   ├── test_c_generate.py               # Claude generates component code that renders correctly
+│   └── test_d_full_loop.py              # Full loop: generate → screenshot → critique → refine × 3
 │
-├── soul/                                # Design context and standards
-│   ├── design-soul.md                   # Core design principles for this agent
+├── soul/                                # Design standards and context
+│   ├── design-soul.md                   # Core design principles (5 critique axes)
 │   └── design-context.template.md      # Per-project design context template
 │
-├── references/                          # Curated reference screenshots (the agent's "design eye")
-│   ├── nav/
-│   ├── hero/
-│   ├── typography/
-│   ├── layout/
-│   └── color/
-│
-├── templates/                           # Structural code templates
-│   ├── nav/                             # NAV-01 (Floating), NAV-02 (Editorial), NAV-03 (Sidebar)
-│   ├── hero/
-│   ├── typography/
-│   └── layout/
-│
 └── docs/
-    ├── vps-setup.md                     # Hetzner VPS provisioning + deployment
-    ├── local-setup.md                   # Extended setup notes
-    └── adding-references.md            # How to curate reference screenshots
+    └── vps-setup.md                     # Hetzner VPS provisioning + deployment
 ```
 
 ---
@@ -120,9 +115,9 @@ design-agent/
 
 There are three ways to improve this agent's design output quality. All of them matter more than code changes.
 
-### 1. Add reference screenshots
+### 1. Add reference screenshots *(planned)*
 
-The agent critiques designs against reference images. More references = better judgment.
+The architecture is designed to pass reference images into the critique step alongside the screenshot — giving the model a visual target, not just scoring criteria. The `references/` directory structure is defined but the critic prompt doesn't yet include them.
 
 ```
 references/
@@ -133,46 +128,44 @@ references/
 └── color/        → professional palette applications
 ```
 
-See [`docs/adding-references.md`](docs/adding-references.md) for sourcing guidelines. Quality over quantity — every image in `references/` shapes the agent's taste.
+Quality over quantity — every image added here will shape the agent's taste once wired in.
 
 ### 2. Improve soul.md
 
-`soul/design-soul.md` contains the design principles and standards the agent critiques against. It's what "8/10" means. Currently the critique loop runs without strong anchoring — this is the highest-leverage thing to improve.
+`soul/design-soul.md` contains the design principles and standards the agent critiques against — it's what "8/10" means. The critic loads this file automatically at startup and includes it in every critique prompt, anchoring scores to real standards rather than the model's defaults.
 
 Good additions to soul.md:
 - Specific anti-patterns with examples ("Inter 400 as body = automatic -1")
 - Reference sites the agent should aspire toward
 - Non-negotiables per component type
 
-### 3. Build templates
+### 3. Build templates *(planned)*
 
-`templates/` contains structural starting points that skip generic defaults. Three navigation templates are defined (see `templates/nav/`). Hero layouts, typography systems, and layout structures are next.
-
-Templates encode design decisions that the critique loop then validates against, not just generates from scratch.
+`templates/` will contain structural starting points that skip generic defaults — three navigation templates are designed (NAV-01 Floating, NAV-02 Editorial, NAV-03 Sidebar, defined in `soul/design-soul.md`), but the code scaffolding is not yet built. Templates encode design decisions that the critique loop validates against, rather than generating from scratch each time.
 
 ---
 
 ## Architecture
 
 ```
-Brief + DESIGN.md
+Brief
       │
       ▼
 ┌─────────────────┐
-│  Generate       │  Claude Sonnet — writes React/Tailwind component
-│  (code blind)   │  Uses: soul.md + template + brief
+│  Generate       │  Claude Haiku — writes React/Tailwind component
+│  (code blind)   │  Uses: brief
 └────────┬────────┘
          │ component code
          ▼
 ┌─────────────────┐
 │  Render         │  Playwright + Chromium
-│                 │  1440×900 desktop + 390×844 mobile
+│                 │  1440×900 desktop
 └────────┬────────┘
          │ PNG screenshots
          ▼
 ┌─────────────────┐
-│  Critique       │  Claude with vision — scores 5 axes 1–10
-│                 │  Typography / Color / Layout / Polish / Professional Feel
+│  Critique       │  Claude Sonnet with vision — scores 5 axes 1–10
+│                 │  Anchored to soul/design-soul.md standards
 │                 │  Returns JSON: scores + specific fixes with exact CSS values
 └────────┬────────┘
          │
@@ -205,8 +198,10 @@ In April 2026 we did an audit of the full ecosystem of tools doing similar work.
 Both install as SKILL.md files that Claude Code auto-detects. They shape every generation request before code is written — banning Inter-everywhere defaults, prescribing aesthetic registers (soft premium, editorial, minimalist), enforcing typography contrast. Zero infrastructure change, highest leverage per hour of effort.
 - Install: `npx skills add impeccable` and `npx skills add taste-skill`
 
-**DESIGN.md loading (anchors the critique loop)**
-The current critique loop has no reference point — scores are internally consistent but not grounded in anything real. The fix: load a `DESIGN.md` (target aesthetic spec) before the critique step. The [awesome-design-md](https://github.com/VoltAgent/awesome-design-md) library has 58+ DESIGN.md files for Linear, Stripe, Vercel, Notion, etc. Per-project, you drop the relevant one in and the agent now knows what "8/10" looks like for that specific context. This is the single highest-impact change to output quality.
+**Design context loading (anchors the critique loop)**
+The critique loop is anchored to `soul/design-soul.md` — a baseline scoring standard that defines what each axis score means (typography hierarchy, color harmony, layout rhythm, polish, professional feel). The critic loads this file automatically at startup; scores are grounded in those standards, not the model's defaults.
+
+For per-project context, drop a `design-context.md` in the working directory. `AgentConfig.context_path` defaults to that path and auto-loads if the file exists, overriding soul.md where they conflict. The [awesome-design-md](https://github.com/VoltAgent/awesome-design-md) library has 58+ context files for Linear, Stripe, Vercel, Notion, etc. — pick the one that matches the project aesthetic and the agent will score against it.
 
 **Dembrandt (client token extraction)**
 When a client says "match our existing site" — run `dembrandt` against their URL. It auto-extracts the full token set (colors, typography, spacing, shadows) in seconds and outputs structured JSON that feeds directly into DESIGN.md generation. Replaces hours of manual token documentation.
@@ -245,3 +240,20 @@ GITHUB_PAT=                 # Optional — for autonomous PR creation (VPS only)
 - `run_tests.sh` includes manual checkpoints — it pauses and asks you to visually verify screenshots before proceeding. This is intentional. The agent is only as good as a human's ability to sanity-check its output.
 - Model ID: use `claude-sonnet-4-6` (not `claude-sonnet-4-6-20250514` — that ID doesn't exist in the API).
 - The test framework writes to `tests/full_loop/` — gitignored. Don't commit generated output.
+
+---
+
+## Known Limitations
+
+- **Desktop only.** The critique loop renders and evaluates at 1440×900. Mobile breakpoints are generated but never visually validated — a component can score 8.0/10 on desktop with a broken mobile layout.
+- **No reference images in critique.** The `references/` directory is designed for taste calibration but the critic prompt doesn't yet include them. Critique is anchored to `soul/design-soul.md` standards and the brief — not visual examples.
+- **CDN dependencies.** The HTML template pulls Tailwind, React, Babel, and Google Fonts from external URLs. Screenshots are non-reproducible if those CDNs change or are unavailable (VPS/CI runner may have connectivity issues).
+- **Max iterations caps improvement.** Some components need structural rethinking, not just CSS tweaks — the refine step can adjust styles but can't change the component's layout architecture.
+- **No cost tracking.** Token usage per API call is available via the Anthropic SDK response, but there's no aggregation across a full run.
+
+## Next Steps
+
+- **Mobile in the loop** — render at 390×844 alongside desktop, pass both screenshots to critique, score mobile separately
+- **Context-aware critique** — load `design-context.md` from the working directory if present; the agent then knows what "8/10" looks like for that specific project (see [`soul/design-context.template.md`](soul/design-context.template.md))
+- **Batch mode** — accept a list of briefs and run loops in parallel, useful for generating multiple component variants
+- **Run report** — write a markdown summary comparing v1 → final: side-by-side score tables, screenshot thumbnails, total token cost

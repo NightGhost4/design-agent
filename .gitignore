@@ -6,6 +6,7 @@ tests/full_loop/
 tests/*.html
 tests/*.png
 tests/*.json
+output/
 
 # References (large binary files — store in LFS or out of band)
 references/

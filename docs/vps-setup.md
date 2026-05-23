@@ -9,11 +9,11 @@ This covers deploying the design agent to the Hetzner VPS for continuous backgro
 | | |
 |--|--|
 | **Provider** | Hetzner Cloud |
-| **Server** | CX23 — 2 vCPU, 4GB RAM, Helsinki (claude-vision #125913398) |
+| **Server** | CX23 — 2 vCPU, 4GB RAM, Helsinki |
 | **OS** | Ubuntu 24.04 |
-| **IP** | 204.168.224.158 |
-| **SSH** | `ssh root@204.168.224.158 -i C:\Users\norxl\.ssh\hetzner_vps` |
-| **Cursor Remote SSH** | Host `claude-vision` in `~/.ssh/config` |
+| **IP** | `<your-server-ip>` |
+| **SSH** | `ssh root@<your-server-ip> -i ~/.ssh/your_vps_key` |
+| **Cursor Remote SSH** | Host alias in `~/.ssh/config` |
 
 **Deploy user:** All agent operations run as `deploy` (non-root). Never run agents as root.
 
@@ -22,8 +22,8 @@ This covers deploying the design agent to the Hetzner VPS for continuous backgro
 ## Connect
 
 ```bash
-# From Windows Terminal
-ssh root@204.168.224.158 -i C:\Users\norxl\.ssh\hetzner_vps
+# Connect
+ssh root@<your-server-ip> -i ~/.ssh/your_vps_key
 
 # Switch to deploy user
 su - deploy
@@ -145,7 +145,7 @@ No restart needed for the test framework. If/when a persistent daemon is running
 ## Running Tests on VPS
 
 ```bash
-ssh root@204.168.224.158 -i C:\Users\norxl\.ssh\hetzner_vps
+ssh root@<your-server-ip> -i ~/.ssh/your_vps_key
 su - deploy
 cd ~/agents/design-agent
 source ~/agents/venv/bin/activate

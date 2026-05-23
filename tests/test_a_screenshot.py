@@ -4,7 +4,10 @@ If this fails, nothing else matters.
 """
 import asyncio
 from pathlib import Path
+
 from playwright.async_api import async_playwright
+
+from agent.config import AgentConfig
 
 HTML = """<!DOCTYPE html>
 <html>
@@ -29,21 +32,22 @@ HTML = """<!DOCTYPE html>
 
 
 async def main():
+    config = AgentConfig()
     tmp = Path("tests/test_page.html")
     tmp.write_text(HTML, encoding="utf-8")
 
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
 
-        # Desktop
-        page = await browser.new_page(viewport={"width": 1440, "height": 900})
+        desktop_w, desktop_h = config.viewport_desktop
+        page = await browser.new_page(viewport={"width": desktop_w, "height": desktop_h})
         await page.goto(f"file:///{tmp.resolve()}")
-        await page.wait_for_timeout(2000)
+        await page.wait_for_timeout(config.render_wait_ms)
         await page.screenshot(path="tests/test_a_desktop.png")
         print("Saved: tests/test_a_desktop.png")
 
-        # Mobile
-        await page.set_viewport_size({"width": 390, "height": 844})
+        mobile_w, mobile_h = config.viewport_mobile
+        await page.set_viewport_size({"width": mobile_w, "height": mobile_h})
         await page.screenshot(path="tests/test_a_mobile.png")
         print("Saved: tests/test_a_mobile.png")
 

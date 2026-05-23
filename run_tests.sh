@@ -5,12 +5,13 @@
 
 set -e
 
-# Load .env from agents root if it exists
-ENV_FILE="$(dirname "$0")/../.env"
-if [ -f "$ENV_FILE" ]; then
-    set -a
-    source "$ENV_FILE"
-    set +a
+# Load .env — project-local first (development), then parent directory (VPS layout)
+LOCAL_ENV="$(dirname "$0")/.env"
+PARENT_ENV="$(dirname "$0")/../.env"
+if [ -f "$LOCAL_ENV" ]; then
+    set -a; source "$LOCAL_ENV"; set +a
+elif [ -f "$PARENT_ENV" ]; then
+    set -a; source "$PARENT_ENV"; set +a
 fi
 
 echo "============================================"
