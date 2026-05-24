@@ -31,7 +31,7 @@ Brief
 **Division of labor:**
 - **Figma** → art layer: complex layered graphics, background compositions, visual identity, textures. Human-created or curated, exported as assets.
 - **Code agent** → structural excellence: typography systems, navigation personality, layout rhythm, spacing intentionality
-- **Critique loop** → evaluates structural work against visual references and design standards
+- **Critique loop** → evaluates structural work against design standards (visual references planned)
 
 ---
 

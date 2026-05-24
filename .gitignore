@@ -17,6 +17,7 @@ __pycache__/
 venv/
 .venv/
 *.egg-info/
+.pytest_cache/
 
 # Node (for future Stitch SDK / skill tools)
 node_modules/
